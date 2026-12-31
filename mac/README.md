@@ -27,6 +27,19 @@ Tesztek. Xcode nélkül a sima `swift test` időnként nem találja a tesztkeret
 swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 ```
 
+## Frissítés
+
+A Scripter a GitHub-tároló legújabb kiadását nézi (`releases/latest`), a Beállítások Frissítések lapján választott gyakorisággal vagy
+csak kézzel. Hálózatot másra nem használ. A kód: `Updater.swift`, `UpdateWindow.swift`.
+
+- A verziót a `Scripter-<verzió>.dmg` fájl nevéből olvassa, ezért a kiadásban ennek a névnek pontosnak kell lennie.
+- A letöltött lemezképet csak akkor telepíti, ha az SHA-256 összege egyezik a GitHub által megadottal, és az app azonosítója,
+  verziója, aláírása és rendszerigénye is rendben van.
+- Kézi keresésnél (menü vagy Keresés most) magától települ és újraindul. A háttérben talált verziót letölti, és egy kis ablakban
+  megkérdezi, telepítse-e; a Később után a Frissítések lapon is ott a Telepítés gomb.
+- Mentetlen forgatókönyvnél a rendszer mentési kérdése jön; a Mégsem a telepítést is leállítja. Újraindulás után a nyitott fájlok
+  visszatérnek.
+
 ## Írás
 
 | Művelet | Hatás |
@@ -140,8 +153,8 @@ claude mcp add scripter -- /Applications/Scripter.app/Contents/MacOS/Scripter --
 
 Az asszisztens a Scriptert `--mcp` kapcsolóval indítja el: ez a példány ablak nélkül, a szabványos be- és kimeneten beszél vele, és a
 kéréseket egy helyi csatornán (Unix-socket a felhasználó saját, `/var/folders` alatti mappájában) adja tovább a futó appnak. A csatorna
-csak bekapcsolt beállításnál létezik, és csak ugyanaz a felhasználó nyithatja meg. Hálózatot a Scripter nem használ, az
-asszisztens alkalmazása viszont a saját szolgáltatójának elküldheti, amit olvasott. Minden szerkesztés külön visszavonható.
+csak bekapcsolt beállításnál létezik, és csak ugyanaz a felhasználó nyithatja meg. Az asszisztens miatt a Scripter nem
+használ hálózatot, az asszisztens alkalmazása viszont a saját szolgáltatójának elküldheti, amit olvasott. Minden szerkesztés külön visszavonható.
 A szerkesztések válasza megnevezi az érintett jeleneteket, és jelzi, ha más jelenetek száma is változott. Az `undo_last_edit` a
 felhasználó módosításához nem nyúl: ha a szöveg az asszisztens szerkesztése óta változott, nem von vissza semmit.
 A `restore_snapshot` is egyetlen, visszavonható lépés. Ha a mostani szöveget előtte nem lehet elmenteni, nem állít vissza semmit;
@@ -193,7 +206,7 @@ A4-es előnézete nyílik meg, a pillanatképek nélkül. A rendszer az app els�
 
 ## Képernyőképek
 
-A `screenshots` mappában 48 kép van angol felülettel, a GitHub-oldalhoz. 42 fájlnév megegyezik a Windowsos sorozatéval
+A `screenshots` mappában 49 kép van angol felülettel, a GitHub-oldalhoz. 43 fájlnév megegyezik a Windowsos sorozatéval
 (`windows/screenshots`), hat kép csak ebben a sorozatban van meg: lapáttekintő, Gyorsnézet, az eszköztár testreszabása, szűk
 ablak, teljes képernyő (26–30.) és a kettős párbeszéd a helyi menüben (35.). A képeken látható forgatókönyvek a
 [`sample-screenplays`](../sample-screenplays) mappában vannak.

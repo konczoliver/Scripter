@@ -21,11 +21,11 @@ using static Scripter.Core.Strings;
 
 namespace Scripter.App;
 
-/// <summary>The settings, on four tabs. One window for the app, which the user cannot resize: it takes the height of the tab that
+/// <summary>The settings, on five tabs. One window for the app, which the user cannot resize: it takes the height of the tab that
 /// is shown. Black on white, or the other way round, whatever the theme is, and never in the system's accent color.</summary>
 public sealed partial class SettingsWindow : Window
 {
-    private enum Tab { Editor, Pages, Assistant, Language }
+    private enum Tab { Editor, Pages, Assistant, Language, Updates }
 
     private const double Width = 560;
     private const double HeaderHeight = 86;
@@ -48,7 +48,7 @@ public sealed partial class SettingsWindow : Window
     private Action refresh = () => { };
     private bool refreshing;
     private Tab tab;
-    private Inks inks = null!;
+    private PlainLook inks = null!;
 
     public static void Open()
     {
@@ -65,6 +65,19 @@ public sealed partial class SettingsWindow : Window
     }
 
     internal static void CloseOpen() => open?.Close();
+
+    internal static void OpenUpdates()
+    {
+        Open();
+        open!.tabs.Choose((int)Tab.Updates);
+    }
+
+    /// <summary>From the menu: what comes of it shows on the tab.</summary>
+    internal static void CheckForUpdates()
+    {
+        OpenUpdates();
+        _ = Updater.CheckAsync(byUser: true);
+    }
 
     /// <summary>The language chosen but not applied yet, if there is one.</summary>
     private string? chosenLanguage;
@@ -121,11 +134,13 @@ public sealed partial class SettingsWindow : Window
             Close();
         };
         AppSettings.Changed += Refresh;
+        Updater.Changed += Refresh;
         // Files may have been opened since it was last in front.
         Activated += (_, _) => Refresh();
         Closed += (_, _) =>
         {
             AppSettings.Changed -= Refresh;
+            Updater.Changed -= Refresh;
             StopGrowing();
         };
     }
@@ -148,20 +163,13 @@ public sealed partial class SettingsWindow : Window
 
     // MARK: Look
 
-    private sealed record Inks(Brush Text, Brush Secondary, Brush Surface, Brush Header, Brush Fill, Brush Edge, Brush Inverse, Brush OnInverse, Brush InverseHover);
-
     private void Build()
     {
         bool dark = root.ActualTheme == ElementTheme.Dark;
-        var palette = EditorTheme.Classic.Chrome(dark);
-        byte ink = (byte)(dark ? 255 : 0);
-        SolidColorBrush Veil(double share) => new(Color.FromArgb((byte)Math.Round(255 * share), ink, ink, ink));
-        static SolidColorBrush Solid(uint color) => new(ThemeChrome.ToColor(color));
-        inks = new Inks(Solid(palette.Text), Solid(palette.Secondary), Solid(dark ? palette.Surface : 0xFFFFFF), Veil(0.05), Veil(dark ? 0.05 : 0.035), Veil(0.09),
-            Solid(dark ? 0xFFFFFFu : 0x000000), Solid(dark ? 0x000000u : 0xFFFFFF), Solid(dark ? 0xDCDCDCu : 0x2E2E2E));
+        inks = PlainLook.For(dark);
         root.Background = inks.Surface;
         header.Background = inks.Header;
-        line.Background = Veil(0.1);
+        line.Background = PlainLook.Veil(dark, 0.1);
         titleRow.Child = new TextBlock
         {
             Text = L("Beállítások"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = inks.Text,
@@ -171,38 +179,17 @@ public sealed partial class SettingsWindow : Window
         var bar = AppWindow.TitleBar;
         bar.PreferredTheme = dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
         bar.ButtonBackgroundColor = bar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
-        SetControlColors(root.Resources);
+        inks.Apply(root.Resources);
         tabs.Build(
         [
-            // A caret in a word, two sheets, stars and the globe.
+            // A caret in a word, two sheets, stars, the globe and an arrow down to a line.
             (L("Szerkesztő"), () => new FontIcon { Glyph = "\uE8AC", FontSize = 18 }), (L("Oldalak"), () => new FontIcon { Glyph = "\uE8C8", FontSize = 18 }),
             (L("MI-asszisztens"), Sparkles), (L("Nyelv"), () => new FontIcon { Glyph = "\uE774", FontSize = 18 }),
+            (L("Frissítések"), () => new FontIcon { Glyph = "\uE896", FontSize = 18 }),
         ], inks.Secondary, inks.Inverse, inks.OnInverse, (int)tab);
         host.Children.Clear();
         page = null;
         Show(tab);
-    }
-
-    /// <summary>The controls paint with the app's shared resources, which carry the colors of the editor's theme or the system's
-    /// accent. Here they get their own, under the names they look for.</summary>
-    private void SetControlColors(ResourceDictionary resources)
-    {
-        void Set(Brush brush, params string[] names)
-        {
-            foreach (string name in names) resources[name] = brush;
-        }
-        static string[] States(string name) => [name, name + "PointerOver", name + "Pressed"];
-        Set(inks.Text, [.. States("ButtonForeground"), .. States("ComboBoxForeground"), "ComboBoxForegroundFocused", "ComboBoxForegroundFocusedPressed",
-            "ComboBoxDropDownForeground", "ComboBoxDropDownGlyphForeground", "ComboBoxDropDownGlyphForegroundFocused", "ComboBoxDropDownGlyphForegroundFocusedPressed",
-            .. States("ComboBoxItemForeground"), .. States("ComboBoxItemForegroundSelected"), "ComboBoxItemForegroundSelectedUnfocused",
-            .. States("CheckBoxForegroundUnchecked"), .. States("CheckBoxForegroundChecked")]);
-        Set(inks.Surface, "ComboBoxDropDownBackground");
-        // The mark beside the chosen row of a list.
-        Set(inks.Inverse, "ComboBoxItemPillFillBrush");
-        Set(inks.Inverse, "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundStrokeChecked");
-        Set(inks.InverseHover, "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
-            "CheckBoxCheckBackgroundFillCheckedPressed", "CheckBoxCheckBackgroundStrokeCheckedPressed");
-        Set(inks.OnInverse, States("CheckBoxCheckGlyphForegroundChecked"));
     }
 
     private static PathIcon Sparkles()
@@ -242,7 +229,8 @@ public sealed partial class SettingsWindow : Window
             Tab.Editor => EditorPage(),
             Tab.Pages => PagesPage(),
             Tab.Assistant => AssistantPage(),
-            _ => LanguagePage(),
+            Tab.Language => LanguagePage(),
+            _ => UpdatesPage(),
         };
         fresh.Padding = new Thickness(20);
         fresh.VerticalAlignment = VerticalAlignment.Top;
@@ -356,11 +344,13 @@ public sealed partial class SettingsWindow : Window
     }
 
     /// <summary>A name, with an explanation under it if it needs one, and the control at the right edge.</summary>
-    private Grid Row(string title, string? detail, FrameworkElement control)
+    private Grid Row(string title, string? detail, FrameworkElement control) => RowWith(title, detail == null ? null : Detail(detail), control);
+
+    private Grid RowWith(string title, TextBlock? detail, FrameworkElement control)
     {
         var words = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         words.Children.Add(new TextBlock { Text = title, Foreground = inks.Text, TextWrapping = TextWrapping.Wrap });
-        if (detail != null) words.Children.Add(Detail(detail));
+        if (detail != null) words.Children.Add(detail);
         var row = new Grid { ColumnSpacing = 16 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -396,7 +386,7 @@ public sealed partial class SettingsWindow : Window
     {
         var box = new ComboBox { MinWidth = 120 };
         // The list opens in a layer of its own.
-        SetControlColors(box.Resources);
+        inks.Apply(box.Resources);
         foreach (var (name, value) in choices) box.Items.Add(new ComboBoxItem { Content = name, Tag = value });
         box.SelectionChanged += (_, _) =>
         {
@@ -601,6 +591,80 @@ public sealed partial class SettingsWindow : Window
         };
     }
 
+    private StackPanel UpdatesPage()
+    {
+        // A menu rather than a ComboBox, for the same reason as on the page of the language.
+        var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
+        var often = new DropDownButton { Flyout = menu };
+        foreach (var (choice, name) in new[] { (UpdateFrequency.Daily, "Naponta"), (UpdateFrequency.Weekly, "Hetente"), (UpdateFrequency.Monthly, "Havonta"), (UpdateFrequency.Manual, "Csak kézzel") })
+        {
+            var item = new RadioMenuFlyoutItem { Text = L(name), Tag = choice, GroupName = "updates" };
+            item.Click += (_, _) =>
+            {
+                Change(() => Settings.UpdateFrequency = choice);
+                Updater.CheckIfDue();
+            };
+            menu.Items.Add(item);
+        }
+        var state = Detail("");
+        AutomationProperties.SetLiveSetting(state, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        var check = Action(L("Keresés most"), () => _ = Updater.CheckAsync(byUser: true));
+        var cancel = Action(L("Mégse"), Updater.Cancel);
+        var install = Action(L("Telepítés"), () => _ = Updater.InstallAsync());
+        install.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+        var buttons = new Grid { Children = { check, cancel, install } };
+        foreach (var button in new[] { check, cancel, install }) button.HorizontalAlignment = HorizontalAlignment.Right;
+        // A mere check has no bar: it is over in a moment, and the window would only jump.
+        var bar = new ProgressBar { Maximum = 1, Foreground = inks.Inverse, Background = inks.Edge, Margin = new Thickness(0, 10, 0, 2) };
+        refresh = () =>
+        {
+            foreach (var item in menu.Items.OfType<RadioMenuFlyoutItem>())
+            {
+                item.IsChecked = (UpdateFrequency)item.Tag == Settings.UpdateFrequency;
+                if (item.IsChecked) often.Content = item.Text;
+            }
+            AutomationProperties.SetName(often, $"{L("Frissítések keresése")}: {often.Content}");
+            var now = Updater.Current;
+            string text = Describe(now);
+            if (state.Text != text)
+            {
+                state.Text = text;
+                Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.FromElement(state)?.RaiseAutomationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationEvents.LiveRegionChanged);
+            }
+            static Visibility If(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            cancel.Visibility = If(now.Step == Updater.Step.Downloading);
+            install.Visibility = If(now.Step == Updater.Step.Ready);
+            check.Visibility = If(now.Step is not (Updater.Step.Downloading or Updater.Step.Ready));
+            check.IsEnabled = !Updater.IsBusy;
+            bar.Visibility = If(now.Step is Updater.Step.Downloading or Updater.Step.Installing or Updater.Step.WaitingForSave);
+            bar.Value = now.Step == Updater.Step.Downloading ? now.Progress : 1;
+            AutomationProperties.SetName(bar, text);
+        };
+        var box = Box(null, Row(L("Frissítések keresése"), L("A háttérben letöltött új verzió csak a jóváhagyásod után települ."), often),
+            new StackPanel { Children = { RowWith("Scripter " + AppInfo.Version, state, buttons), bar } });
+        var note = Detail(L("A Scripter ehhez a GitHubhoz kapcsolódik. A forgatókönyveidből semmit nem küld el."));
+        note.Margin = new Thickness(4, 0, 4, 0);
+        box.Children.Add(note);
+        return new StackPanel { Children = { box } };
+    }
+
+    private static string Describe(Updater.State now)
+    {
+        string With(string text) => L(text).Replace("%@", now.Version?.ToString());
+        return now switch
+        {
+            { Problem: { } problem } => Updater.Message(problem),
+            { Step: Updater.Step.Checking } => L("Frissítés keresése…"),
+            { Step: Updater.Step.UpToDate } => L("Nincs új frissítés, ez a legújabb verzió."),
+            { Step: Updater.Step.Downloading } => With("Új verzió: %@. Letöltés…"),
+            { Step: Updater.Step.Installing } => With("Új verzió: %@. Telepítés, majd újraindítás…"),
+            { Step: Updater.Step.WaitingForSave } => L("Mentetlen forgatókönyv van nyitva. A telepítés megvárja, hogy eldöntsd, mented-e."),
+            { Step: Updater.Step.Ready } => With("Új verzió: %@. Letöltve, telepíthető."),
+            _ when Settings.UpdateLastCheck is { } last => L("Utoljára ellenőrizve: %@").Replace("%@", last.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
+            _ => L("Még nem keresett frissítést."),
+        };
+    }
+
     /// <summary>The texts are read once, as the windows are made, so everything has to be made again. Not if the words stay the
     /// same, as when the language of Windows is chosen by its own name.</summary>
     private void ApplyLanguage(string code)
@@ -728,6 +792,9 @@ internal sealed partial class TabStrip : Grid
             Children = { icon, new TextBlock { Text = name, FontSize = 12, FontWeight = FontWeights.Medium, Foreground = ink, HorizontalAlignment = HorizontalAlignment.Center } },
         };
     }
+
+    /// <summary>As if the user had clicked on it.</summary>
+    public void Choose(int index) => ((RadioButton)buttons.Children[index]).IsChecked = true;
 
     public void Select(int index, bool animated)
     {

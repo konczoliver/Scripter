@@ -36,6 +36,8 @@ public sealed partial class HelpWindow : Window
         open.Activate();
     }
 
+    internal static void CloseOpen() => open?.Close();
+
     private HelpWindow()
     {
         Title = L(HelpContent.Title);

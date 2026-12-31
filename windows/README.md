@@ -12,8 +12,9 @@ Kell hozzá a [.NET 10 SDK](https://dot.net/download); Visual Studio nem.
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-Az eredmény a `dist\Scripter-Setup.exe`, egyetlen fájl, amely bármelyik Windows 11-es gépre telepíti a programot, és a
-`dist\Scripter` mappa, ahonnan telepítés nélkül is elindul (`Scripter.exe`). ARM-os gépre: `build.ps1 -Platform ARM64`.
+Az eredmény a `dist\Scripter-Setup-<verzió>.exe`, egyetlen fájl, amely bármelyik Windows 11-es gépre telepíti a programot, és a
+`dist\Scripter` mappa, ahonnan telepítés nélkül is elindul (`Scripter.exe`). ARM-os gépre: `build.ps1 -Platform ARM64`, a neve
+`Scripter-Setup-ARM64-<verzió>.exe`. A verzió a `Directory.Build.props`-ból jön, és a frissítő a fájl nevéből olvassa ki: ne nevezd át.
 
 A telepítő a saját felhasználónak telepít, rendszergazdai jog nélkül. Alapból a `%LOCALAPPDATA%\Programs\Scripter` mappába, a
 „Módosítás…” gombbal máshová is: a választott mappában `Scripter` almappát készít. Olyan helyet nem fogad el, ahová nem írhat, sem
@@ -29,6 +30,7 @@ mindig megmaradnak, a beállítások is, hacsak nem kéred a törlésüket.
 | Kapcsoló | |
 | --- | --- |
 | `--quiet` | ablak nélkül, az alapbeállításokkal. Kilépési kód: 0 kész, 1 nem sikerült, 2 fut a Scripter |
+| `--update azonosító` | így frissíti magát az app: megvárja a megadott folyamat végét, ablak nélkül telepít, majd újraindítja a Scriptert, sikertelen telepítésnél a régit. A fájltársítást csak akkor jegyzi be újra, ha megvolt |
 | `--folder mappa` | a telepítés helye, `--quiet` mellett is; ha a mappa nem használható, a kilépési kód 1 |
 | `--sandbox mappa` | próbához: csak a megadott mappába és a `HKCU\Software\Scripter-Setup-Sandbox` kulcsba ír |
 
@@ -60,10 +62,30 @@ Windows-megjelenés, Mica háttérrel és a rendszer kiemelőszínével. Az üdv
 
 ## Beállítások
 
-A Fájl » Beállítások… (Ctrl+,) ablak négy füle: Szerkesztő (megjelenés, betűméret, fókusz mód, a legutóbbi fájlok listája),
-Oldalak (oldalméret, oldalszámok, dokumentumnév), MI-asszisztens és Nyelv. Az első kettő ugyanazokat a beállításokat mutatja, mint a
+A Fájl » Beállítások… (Ctrl+,) ablak öt füle: Szerkesztő (megjelenés, betűméret, fókusz mód, a legutóbbi fájlok listája),
+Oldalak (oldalméret, oldalszámok, dokumentumnév), MI-asszisztens, Nyelv és Frissítések. Az első kettő ugyanazokat a beállításokat mutatja, mint a
 menük, és minden nyitott ablakra azonnal hat. Az ablak nem méretezhető át, fülváltáskor magától veszi fel a tartalom magasságát. Mindig
-fekete-fehér, a témától és a rendszer kiemelőszínétől függetlenül. A Nyelv fül a Gépház nyelvi oldalát nyitja meg.
+fekete-fehér, a témától és a rendszer kiemelőszínétől függetlenül.
+
+## Frissítés
+
+A Scripter a GitHub-tároló legújabb kiadását nézi (`releases/latest`), a Beállítások » Frissítések lapon választott gyakorisággal vagy csak
+kézzel. A magja `Updates.cs` (`Scripter.Core`), az app oldalán `Updater.cs` és `UpdateWindow.cs`.
+
+- A verziót a `Scripter-Setup-<verzió>.exe` nevéből olvassa, ezért a kiadásban ennek pontosnak kell lennie. ARM-on a
+  `Scripter-Setup-ARM64-<verzió>.exe` fájlt keresi.
+- Csak a tároló saját kiadásából tölt le, és csak akkor telepít, ha az SHA-256 összeg egyezik a GitHub által megadottal. Az összeget közvetlenül a
+  telepítő indítása előtt újra ellenőrzi. A kérésben csak annyi áll, hogy `Scripter`.
+- Kézi keresésnél (Súgó » Frissítések keresése… vagy Keresés most) magától települ és újraindul. A háttérben talált verziót letölti, és egy
+  kis ablakban megkérdezi, telepítse-e; ez nem veszi el a billentyűzetet. A Később után a Frissítések lapon is ott a Telepítés gomb,
+  kilépésig.
+- Mentetlen forgatókönyvnél előbb a mentési kérdés jön; a Mégse a telepítést is leállítja. Újraindulás után a nyitott fájlok visszatérnek.
+- Csak a telepítővel telepített példány frissíti magát; a `dist\Scripter` mappából indított csak szól. Ha egy MI-asszisztens a Scriptert
+  használja (`--mcp`), a telepítés megvárja, hogy a felhasználó bezárja.
+- A letöltés a beállítások mappájának `Update` almappájába kerül, és telepítés, hiba, megszakítás vagy kilépés után törlődik.
+
+Kipróbálás kiadás nélkül, csak Debug buildben: a `SCRIPTER_UPDATE_FEED` és a `SCRIPTER_UPDATE_DOWNLOADS` egy saját próbakiszolgáló címe, a
+`SCRIPTER_UPDATE_SANDBOX` a `--sandbox` mappája, ahová a próbaverziót telepítetted. Debug buildben az app csak ezekkel keres magától.
 
 ## MI-asszisztens (MCP)
 
@@ -90,7 +112,7 @@ claude mcp add scripter -- "<mappa>\Scripter.exe" --mcp
 
 Az asszisztens a Scriptert `--mcp` kapcsolóval indítja el: ez a példány ablak nélkül, a szabványos be- és kimeneten beszél vele, és a
 kéréseket egy nevesített csövön adja tovább a futó appnak. A cső csak bekapcsolt beállításnál létezik, és csak ugyanaz a felhasználó
-nyithatja meg. Hálózatot a Scripter nem használ, az asszisztens alkalmazása viszont a saját szolgáltatójának elküldheti, amit olvasott.
+nyithatja meg. Az asszisztens miatt a Scripter nem használ hálózatot (csak a frissítés kereséséhez), az asszisztens alkalmazása viszont a saját szolgáltatójának elküldheti, amit olvasott.
 Minden szerkesztés külön visszavonható, Ctrl+Z-vel is. Az `undo_last_edit` a felhasználó módosításához nem nyúl: ha a szöveg az
 asszisztens szerkesztése óta változott, nem von vissza semmit. Ha visszaállítás előtt a mostani szöveget nem lehet elmenteni, nem állít
 vissza semmit; ugyanez érvényes a Változatok lapról indított visszaállításra is. Fájlt megnyitni, menteni vagy törölni, változatot
@@ -157,10 +179,10 @@ Ugyanaz a formázó parancs másodszorra leveszi a jelölést; a jobb gombos men
 ## Felépítés
 
 - `src/Scripter.Core`: platformfüggetlen mag, a Swift-kód párja: `Fountain`, `FountainEditing`, `ScriptTools`, `Pagination`,
-  `Snapshots`, `FinalDraft`, `Spelling`, `Themes`, `PdfRenderer`, `HelpContent`, `SampleScript`, `UndoHistory`, és az asszisztensé:
+  `Snapshots`, `FinalDraft`, `Spelling`, `Themes`, `PdfRenderer`, `HelpContent`, `SampleScript`, `UndoHistory`, `Updates`, és az asszisztensé:
   `McpProtocol`, `McpText`, `McpPipe`, `AssistantEdits`. A fordítások a `translations.txt`-ből jönnek, a Windows-specifikusakat a `windows-strings.txt` adja hozzá.
 - `src/Scripter.App`: a felület. `ScriptEditorView`: a szerkesztő RichEditBox-szal (a fókusz mód és a
-  helyesírás külön fájlban); `SpellChecker`: a Windows ellenőrzője; `HelpWindow`: a súgó; `SettingsWindow`: a Beállítások; `Restart`: újraindítás nyelvváltáskor; `McpServer`: az asszisztens eszközei; `PaperBackground`: a papírminták;
+  helyesírás külön fájlban); `SpellChecker`: a Windows ellenőrzője; `HelpWindow`: a súgó; `SettingsWindow`: a Beállítások; `Restart`: újraindítás nyelvváltáskor és frissítéskor; `Updater`, `UpdateWindow`: a frissítő; `PlainLook`: a fekete-fehér ablakok színei; `McpServer`: az asszisztens eszközei; `PaperBackground`: a papírminták;
   `ScriptWindow`: az ablak, a fülek és a menük; `ScriptDocumentView`: egy nyitott dokumentum; `ThemeChrome`: a téma az ablakon;
   `SelfTest`: a futó vezérlő ellenőrzése.
 - `src/Scripter.Setup`: a telepítő és az eltávolító, egy projektből. .NET-keretrendszer 4.8-ra épül, mert az a Windows 11 része, így

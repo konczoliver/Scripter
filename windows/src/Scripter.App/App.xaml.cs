@@ -41,6 +41,7 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(new GuardedContext(DispatcherQueue.GetForCurrentThread()));
             _ = new App(args, restarted);
         });
+        Updater.Finish();
         return 0;
     }
 
@@ -91,8 +92,8 @@ public partial class App : Application
         this.restarted = restarted;
         arguments = args;
 #if DEBUG
-        // For checking the dark look without changing the system's setting: the same as dark mode, popups included.
-        if (Environment.GetEnvironmentVariable("SCRIPTER_DARK") == "1") RequestedTheme = ApplicationTheme.Dark;
+        // For checking the dark or the light look without changing the system's setting: the same as its own mode, popups included.
+        if (Environment.GetEnvironmentVariable("SCRIPTER_DARK") is "0" or "1") RequestedTheme = Environment.GetEnvironmentVariable("SCRIPTER_DARK") == "1" ? ApplicationTheme.Dark : ApplicationTheme.Light;
         // And for checking the interface in a language without changing the system's.
         if (Environment.GetEnvironmentVariable("SCRIPTER_LANG") is { Length: > 0 } language)
         {
@@ -149,6 +150,8 @@ public partial class App : Application
             return;
         }
         McpServer.ApplySetting();
+        // Once the windows are there, for what it may have to say.
+        Queue.TryEnqueue(DispatcherQueuePriority.Low, () => Updater.Start(arguments));
         // Not with RestoreSample: the sample may be among the open ones, with changes in it.
         if (restarted && RestartState.Take() is { } state)
         {
@@ -197,7 +200,12 @@ public partial class App : Application
     public static void ShowWelcome()
     {
         welcome = new WelcomeWindow();
-        welcome.Closed += (_, _) => welcome = null;
+        welcome.Closed += (_, _) =>
+        {
+            welcome = null;
+            // Nor does the question about an update keep the app running by itself.
+            if (!WithDocuments.Any()) UpdateWindow.CloseOpen();
+        };
         welcome.Activate();
     }
 
@@ -226,6 +234,13 @@ public partial class App : Application
 
     /// <summary>The windows the user can see. One waiting for a torn out tab does not count.</summary>
     private static IEnumerable<ScriptWindow> WithDocuments => Windows.Where(w => w.Documents.Count > 0);
+
+    /// <summary>The one the user works in, for what comes up over it.</summary>
+    internal static Window? FrontWindow => (Window?)Target ?? welcome;
+
+    internal static bool IsDialogOpen => Windows.Any(w => w.IsDialogOpen);
+
+    internal static bool HasUnsaved => WithDocuments.Any(w => w.Documents.Any(d => d.IsDirty));
 
     private static ScriptWindow? Target => active != null && WithDocuments.Contains(active) ? active : WithDocuments.LastOrDefault();
 
@@ -299,6 +314,7 @@ public partial class App : Application
             if (!WithDocuments.Any())
             {
                 foreach (var empty in Windows.ToList()) empty.CloseIfEmpty();
+                UpdateWindow.CloseOpen();
             }
         };
     }

@@ -52,14 +52,15 @@ internal sealed class RestartState
         }
     }
 
-    /// <summary>Starts the copy that takes over. Null if it went well, and what went wrong otherwise.</summary>
-    internal string? Start()
+    /// <summary>Starts the copy that takes over, or the installer that will start it. Null if it went well, and what went wrong
+    /// otherwise.</summary>
+    internal string? Start(Func<Process?>? installer)
     {
         try
         {
             Directory.CreateDirectory(AppSettings.Folder);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(this));
-            using var next = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, Argument + Environment.ProcessId.ToString(CultureInfo.InvariantCulture)) { UseShellExecute = false });
+            using var next = installer != null ? installer() : Process.Start(new ProcessStartInfo(Environment.ProcessPath!, Argument + Environment.ProcessId.ToString(CultureInfo.InvariantCulture)) { UseShellExecute = false });
             // It may come to the front, as this copy would have.
             if (next != null) AllowSetForegroundWindow(next.Id);
             return null;
@@ -80,9 +81,11 @@ public partial class App
 
     /// <summary>Closes everything and opens it again, after asking about the unsaved changes. Nothing happens, and `before` does
     /// not run either, if the user cancels one of those questions.</summary>
-    internal static async Task RestartAsync(Action before)
+    /// <param name="installer">Starts what replaces the app on the way, and then starts it again.</param>
+    /// <returns>Whether this copy is on its way out.</returns>
+    internal static async Task<bool> RestartAsync(Action before, Func<Process?>? installer = null)
     {
-        if (restarting) return;
+        if (restarting) return false;
         restarting = true;
         try
         {
@@ -93,7 +96,7 @@ public partial class App
             {
                 window.Activate();
                 window.Show(document);
-                if (!await window.ConfirmCloseAsync(document)) return;
+                if (!await window.ConfirmCloseAsync(document)) return false;
                 if (document.IsDirty) letGo.Add(document);
             }
             var state = new RestartState
@@ -101,15 +104,18 @@ public partial class App
                 Windows = [.. WithDocuments.OrderByDescending(w => byRecency.IndexOf(w) is >= 0 and var at ? at : int.MaxValue).Select(w => w.StateForRestart())],
             };
             before();
-            if (state.Start() is { } error)
+            if (state.Start(installer) is { } error)
             {
                 if (Target is { } host) await host.ShowError(Strings.L("A Scripter nem tudott újraindulni"), error);
                 else welcome?.ShowError(Strings.L("A Scripter nem tudott újraindulni"), error);
-                return;
+                return false;
             }
             foreach (var window in Windows.ToList()) window.CloseWithoutAsking();
             welcome?.Close();
             SettingsWindow.CloseOpen();
+            HelpWindow.CloseOpen();
+            UpdateWindow.CloseOpen();
+            return true;
         }
         finally
         {

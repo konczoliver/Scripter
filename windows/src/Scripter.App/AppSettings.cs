@@ -19,6 +19,10 @@ public sealed class AppSettings
     public bool McpEnabled { get; set; }
     /// <summary>The code of the interface's language, or empty to follow Windows. Read when the app starts.</summary>
     public string Language { get; set; } = "";
+    /// <summary>How often the app looks for a new version of itself.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<UpdateFrequency>))]
+    public UpdateFrequency UpdateFrequency { get; set; } = UpdateFrequency.Daily;
+    public DateTimeOffset? UpdateLastCheck { get; set; }
     /// <summary>The tab of the settings window that was open last.</summary>
     public string SettingsTab { get; set; } = "";
     public double SidebarWidth { get; set; } = 270;

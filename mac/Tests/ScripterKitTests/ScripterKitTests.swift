@@ -1933,3 +1933,53 @@ private func kinds(_ source: String, caret: Int? = nil) -> [ElementKind] {
         #expect(one.undoLast().isError && two.text == other)
     }
 }
+
+struct UpdaterTests {
+    private func version(_ text: String) -> AppVersion { AppVersion(text)! }
+
+    private func release(_ name: String, url: String? = nil, digest: String? = "sha256:AB12") -> Data {
+        let asset = ["name": name, "browser_download_url": url ?? UpdateOffer.downloads + "v9/" + name, "digest": digest]
+        let other = ["name": "Scripter-Setup.exe", "browser_download_url": UpdateOffer.downloads + "v9/Scripter-Setup.exe"]
+        return try! JSONSerialization.data(withJSONObject: ["tag_name": "v9", "assets": [other, asset.compactMapValues { $0 }]])
+    }
+
+    @Test func versionsCompareByNumber() {
+        #expect(version("1.0") < version("1.0.1") && version("1.0.1") < version("1.1"))
+        #expect(version("1.9") < version("1.10") && version("1.10") < version("2.0"))
+        #expect(version("1.1") == version("1.1.0"))
+        for text in ["", "v1.1", "1.", "1..2", "1.1-beta", "-1.0", "1.2.3.4.5"] { #expect(AppVersion(text) == nil) }
+    }
+
+    @Test func onlyANewerDiskImageIsOffered() throws {
+        let offer = try UpdateOffer.find(in: release("Scripter-1.1.dmg"), newerThan: version("1.0.1"))
+        #expect(offer?.version == version("1.1") && offer?.sha256 == "ab12")
+        #expect(try UpdateOffer.find(in: release("Scripter-1.1.dmg"), newerThan: version("1.1")) == nil)
+        #expect(try UpdateOffer.find(in: release("Scripter-1.1.dmg"), newerThan: version("1.2")) == nil)
+        #expect(try UpdateOffer.find(in: release("Scripter-9.zip"), newerThan: version("1.0")) == nil)
+    }
+
+    @Test func aReleaseThatCannotBeCheckedIsRefused() {
+        let elsewhere = "https://github.com/somebody/Scripter/releases/download/v9/Scripter-9.dmg"
+        #expect(throws: UpdateError.damaged) { try UpdateOffer.find(in: release("Scripter-9.dmg", url: elsewhere), newerThan: version("1.0")) }
+        #expect(throws: UpdateError.damaged) { try UpdateOffer.find(in: release("Scripter-9.dmg", digest: nil), newerThan: version("1.0")) }
+        #expect(throws: UpdateError.unreachable) { try UpdateOffer.find(in: Data("<html>".utf8), newerThan: version("1.0")) }
+    }
+
+    @MainActor @Test func checksAreDueByTheChosenFrequency() {
+        let now = Date(), day = 86400.0
+        #expect(Updater.Frequency.daily.isDue(last: nil, now: now))
+        #expect(!Updater.Frequency.manual.isDue(last: nil, now: now))
+        #expect(Updater.Frequency.daily.isDue(last: now - day, now: now) && !Updater.Frequency.daily.isDue(last: now - day / 2, now: now))
+        #expect(Updater.Frequency.weekly.isDue(last: now - 8 * day, now: now) && !Updater.Frequency.weekly.isDue(last: now - 6 * day, now: now))
+        #expect(!Updater.Frequency.monthly.isDue(last: now - 29 * day, now: now))
+        #expect(Updater.Frequency.daily.isDue(last: now + day, now: now))
+    }
+
+    @Test func aDamagedDownloadIsNotOpened() throws {
+        let image = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".dmg")
+        try Data("nem lemezkép".utf8).write(to: image)
+        defer { try? FileManager.default.removeItem(at: image) }
+        let offer = UpdateOffer(version: version("9"), url: image, sha256: "00")
+        #expect(throws: UpdateError.damaged) { try UpdateInstaller.unpack(image, offer: offer, for: image, identifier: "x") }
+    }
+}

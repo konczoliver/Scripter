@@ -64,11 +64,27 @@ internal sealed class Installation
     /// <summary>The app's files are packed into the installer; the uninstaller is the same program without them.</summary>
     public static bool HasPayload => Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains(PayloadName);
 
-    public static string Version => Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
+    public static string Version
+    {
+        get
+        {
+            var version = Assembly.GetExecutingAssembly().GetName().Version;
+            return version.ToString(version.Build > 0 ? 3 : 2);
+        }
+    }
 
     private static bool IsInstalledIn(string folder) => File.Exists(Path.Combine(folder, "Scripter.exe")) && File.Exists(Path.Combine(folder, "Uninstall.exe"));
 
     public bool IsInstalled => previous != null;
+    public bool HasFileTypes
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey($@"{Classes}\{ProgId}");
+            return key != null;
+        }
+    }
+
     public bool HasDesktopShortcut => PointsHere(DesktopShortcut);
 
     /// <summary>Takes another folder. It gets a Scripter folder in it, unless it is one itself: the app never shares a folder with

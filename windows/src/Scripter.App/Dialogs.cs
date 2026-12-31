@@ -183,7 +183,9 @@ public static class AppInfo
         get
         {
             var version = typeof(AppInfo).Assembly.GetName().Version;
-            return version == null ? "1.0" : $"{version.Major}.{version.Minor}";
+            if (version == null) return "1.0";
+            // As it is released: 1.1, but 1.1.2.
+            return version.Build > 0 ? version.ToString(3) : version.ToString(2);
         }
     }
 }

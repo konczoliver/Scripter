@@ -6,7 +6,7 @@ extension Notification.Name {
 }
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case editor, pages, assistant, language
+    case editor, pages, assistant, language, updates
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .pages: return L("Oldalak")
         case .assistant: return L("MI-asszisztens")
         case .language: return L("Nyelv")
+        case .updates: return L("Frissítések")
         }
     }
 
@@ -25,6 +26,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .pages: return "doc.on.doc"
         case .assistant: return "sparkles"
         case .language: return "globe"
+        case .updates: return "arrow.down.circle"
         }
     }
 }
@@ -163,6 +165,7 @@ struct SettingsPage: View {
         case .pages: PageSettings()
         case .assistant: AssistantSettings()
         case .language: LanguageSettings()
+        case .updates: UpdateSettings()
         }
     }
 }
@@ -505,6 +508,71 @@ struct LanguageSettings: View {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension")!)
             }
             .buttonStyle(SecondaryButtonStyle())
+        }
+    }
+}
+
+/// How often to look for a new version, and what the updater is doing.
+struct UpdateSettings: View {
+    @AppStorage(Updater.Frequency.key) private var frequency = Updater.Frequency.daily
+    @ObservedObject private var updater = Updater.shared
+
+    private var detail: String {
+        switch updater.phase {
+        case .idle:
+            guard let last = updater.lastCheck else { return L("Még nem keresett frissítést.") }
+            return String(format: L("Utoljára ellenőrizve: %@"), last.formatted(date: .abbreviated, time: .shortened))
+        case .checking: return L("Frissítés keresése…")
+        case .upToDate: return L("Nincs új frissítés, ez a legújabb verzió.")
+        case .downloading(let version, _): return String(format: L("Új verzió: %@. Letöltés…"), version.description)
+        case .installing(let version): return String(format: L("Új verzió: %@. Telepítés, majd újraindítás…"), version.description)
+        case .waitingForSave: return L("Mentetlen forgatókönyv van nyitva. A telepítés megvárja, hogy eldöntsd, mented-e.")
+        case .ready(let version): return String(format: L("Új verzió: %@. Letöltve, telepíthető."), version.description)
+        case .failed(let error): return error.message
+        }
+    }
+
+    /// Nil without a bar. A mere check has none: it is over in a moment, and the window would only jump.
+    private var progress: Double? {
+        switch updater.phase {
+        case .downloading(_, let done): return done
+        case .installing, .waitingForSave: return 1
+        default: return nil
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SettingsBox {
+                SettingsRow(L("Frissítések keresése"), detail: L("A háttérben letöltött új verzió csak a jóváhagyásod után települ.")) {
+                    Picker(L("Frissítések keresése"), selection: $frequency) {
+                        ForEach(Updater.Frequency.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    SettingsRow("Scripter " + AppVersion.current.description, detail: detail) { button }
+                    if let progress {
+                        ProgressView(value: progress)
+                            .progressViewStyle(.linear)
+                            .tint(Color.primary)
+                            .accessibilityLabel(detail)
+                    }
+                }
+            }
+            SettingsDetail(L("A Scripter ehhez a GitHubhoz kapcsolódik. A forgatókönyveidből semmit nem küld el.")).padding(.leading, 4)
+        }
+        .onChange(of: frequency) { updater.checkIfDue() }
+    }
+
+    @ViewBuilder private var button: some View {
+        switch updater.phase {
+        case .downloading:
+            Button(L("Mégse")) { updater.cancel() }.buttonStyle(SecondaryButtonStyle())
+        case .ready:
+            Button(L("Telepítés")) { updater.restart() }.buttonStyle(ActiveButtonStyle())
+        default:
+            Button(L("Keresés most")) { updater.check(byUser: true) }.buttonStyle(SecondaryButtonStyle()).disabled(updater.isBusy)
         }
     }
 }

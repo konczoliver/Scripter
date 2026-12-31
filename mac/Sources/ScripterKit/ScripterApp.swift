@@ -161,6 +161,10 @@ struct ScriptCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("A Scripter névjegye") { AboutPanel.show() }
+            Button("Frissítések keresése…") {
+                SettingsWindow.show(.updates)
+                Updater.shared.check(byUser: true)
+            }
         }
         CommandGroup(replacing: .appSettings) {
             Button("Beállítások…") { SettingsWindow.show() }
@@ -756,7 +760,8 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $ui.columnVisibility) {
+        // Animated here: the menu command and its shortcut open the sidebar without it, unlike the toolbar button.
+        NavigationSplitView(columnVisibility: $ui.columnVisibility.animation()) {
             sidebar
                 // Down with the toolbar when the menu bar comes down in full screen, clear of the sidebar button.
                 .offset(y: fullScreen.drop)
@@ -1423,6 +1428,8 @@ struct ContentView: View {
             }
             // Items without a shared background get less room than the others have between them.
             .padding(.horizontal, 4)
+            // Folds and unfolds at once, like the search field.
+            .transaction(value: ui.zoomCompact) { $0.animation = nil }
         }
         .sharedBackgroundVisibility(.hidden)
         .hidden(ui.hiddenToolbarItems.contains("zoom"))
@@ -2025,7 +2032,9 @@ struct ToolbarSearch: View {
         .frame(width: state.searchExpanded ? 202 : Self.height, height: Self.height)
         .clipShape(.capsule)
         .glassEffect(.regular, in: .capsule)
-        .animation(.snappy(duration: 0.25), value: state.searchExpanded)
+        // At once, as in the Finder: while the window or the sidebar is moving, a field that is still on its way to its new size
+        // would push the other buttons apart. Not even with someone else's animation, such as the sidebar's.
+        .transaction { $0.animation = nil }
     }
 }
 

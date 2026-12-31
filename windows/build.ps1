@@ -1,5 +1,5 @@
 # Runs the tests, builds the app into dist\Scripter, a folder with everything in it, runtime included, and packs that
-# folder into the installer: dist\Scripter-Setup.exe.
+# folder into the installer: dist\Scripter-Setup-<version>.exe. The updater reads the version from that name.
 #   powershell -ExecutionPolicy Bypass -File build.ps1 [-Platform x64|ARM64] [-SkipTests]
 param(
     [ValidateSet('x64', 'ARM64')][string]$Platform = 'x64',
@@ -44,7 +44,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($output, $payload, 'Optimal', $false)
 & $dotnet build $setup -c Release "-p:PayloadZip=$payload" "-p:PayloadPlatform=$Platform" --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'The build of the installer failed.' }
-$installer = Join-Path $PSScriptRoot $(if ($Platform -eq 'ARM64') { 'dist\Scripter-Setup-ARM64.exe' } else { 'dist\Scripter-Setup.exe' })
+$version = [version]([xml](Get-Content Directory.Build.props)).SelectSingleNode('//Version').InnerText
+$name = $version.ToString($(if ($version.Build -gt 0) { 3 } else { 2 }))
+$installer = Join-Path $PSScriptRoot "dist\Scripter-Setup-$(if ($Platform -eq 'ARM64') { 'ARM64-' })$name.exe"
 Copy-Item src\Scripter.Setup\bin\setup\Scripter-Setup.exe $installer -Force
 
 $size = (Get-ChildItem $output -Recurse -File | Measure-Object Length -Sum).Sum / 1MB

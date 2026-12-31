@@ -8,8 +8,8 @@ import SwiftUI
 enum Session {
     private static let key = "lastSessionFiles"
 
-    static func record() {
-        let paths = NSDocumentController.shared.documents.compactMap { $0.fileURL?.path }
+    static func record(_ documents: [NSDocument] = NSDocumentController.shared.documents) {
+        let paths = documents.compactMap { $0.fileURL?.path }
         if !paths.isEmpty { UserDefaults.standard.set(paths, forKey: key) }
     }
 
@@ -40,12 +40,17 @@ public final class ScripterAppDelegate: NSObject, NSApplicationDelegate {
             TabBarCommand.install()
             SampleScript.keepRestored()
             MCPServer.applySetting()
+            Updater.shared.start()
         }
         // Files opened from Finder arrive shortly after launch.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [self] in
             launchFinished = true
             MainActor.assumeIsolated {
-                if NSDocumentController.shared.documents.isEmpty { WelcomeWindow.show() }
+                if Updater.takeResume(), !Session.files.isEmpty {
+                    Session.resume()
+                } else if NSDocumentController.shared.documents.isEmpty {
+                    WelcomeWindow.show()
+                }
             }
         }
     }
@@ -54,6 +59,7 @@ public final class ScripterAppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             Session.record()
             MCPServer.stop()
+            Updater.shared.finish()
         }
     }
 }

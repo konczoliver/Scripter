@@ -34,6 +34,7 @@ public sealed partial class ScriptWindow : Window
     private ScriptDocumentView? current;
     private bool closingConfirmed;
     private bool dialogOpen;
+    internal bool IsDialogOpen => dialogOpen;
     private bool switching;
     private EditorTheme? appliedTheme;
     private bool appliedDark;
@@ -779,6 +780,7 @@ public sealed partial class ScriptWindow : Window
         help.Items.Add(Item(L("Scripter súgó"), HelpWindow.Open, "F1", ""));
         help.Items.Add(Item(L("Mintaforgatókönyv megnyitása"), App.OpenSample));
         help.Items.Add(new MenuFlyoutSeparator());
+        help.Items.Add(Item(L("Frissítések keresése…"), SettingsWindow.CheckForUpdates));
         help.Items.Add(Item(L("A Scripter névjegye"), () => _ = ShowAboutAsync()));
         MainMenu.Items.Add(help);
 

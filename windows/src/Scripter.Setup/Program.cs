@@ -1,15 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 
 namespace Scripter.Setup;
 
-/// <summary>Scripter-Setup.exe and Uninstall.exe. Options: --quiet works without a window, with the choices the window would
-/// offer; --folder folder installs there; --sandbox folder keeps to that folder and a registry key of its own, for trying it out; --copy marks the uninstaller's
+/// <summary>The installer and Uninstall.exe. Options: --quiet works without a window, with the choices the window would
+/// offer; --update id is how the app updates itself: it waits for that process to end, installs like --quiet, and starts the app
+/// again; --folder folder installs there; --sandbox folder keeps to that folder and a registry key of its own, for trying it out; --copy marks the uninstaller's
 /// copy among the temporary files. Exit codes: 0 done, 1 failed, 2 Scripter is running.</summary>
 internal static class Program
 {
@@ -33,6 +37,8 @@ internal static class Program
                 return 1;
             }
             if (quiet) return RunQuietly(installation);
+            int update = Array.IndexOf(arguments, "--update");
+            if (Installation.HasPayload && update >= 0 && update + 1 < arguments.Length) return Update(installation, arguments[update + 1]);
             var app = new Application();
             app.Run(new SetupWindow(installation));
             return 0;
@@ -43,13 +49,47 @@ internal static class Program
         }
     }
 
-    private static int RunQuietly(Installation installation)
+    /// <summary>The app has asked about everything unsaved and is closing. Whatever happens here, it is started again: the new
+    /// version, or the old one, which then says that it is still the old one.</summary>
+    private static int Update(Installation installation, string old)
+    {
+        if (int.TryParse(old, NumberStyles.None, CultureInfo.InvariantCulture, out int id))
+        {
+            try
+            {
+                using var app = Process.GetProcessById(id);
+                app.WaitForExit(30_000);
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception)
+            {
+                // Gone already.
+            }
+        }
+        // Not an occasion to take back a choice made when it was installed.
+        int result = RunQuietly(installation, installation.HasFileTypes);
+        string arguments = $"--restarted={old}" + (result == 0 ? "" : result == 2 ? " --update-in-use" : " --update-failed");
+        try
+        {
+            using var next = Process.Start(new ProcessStartInfo(installation.Executable, arguments) { UseShellExecute = false, WorkingDirectory = installation.Destination });
+            if (next != null) AllowSetForegroundWindow(next.Id);
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
+        {
+            return 1;
+        }
+        return result;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int process);
+
+    private static int RunQuietly(Installation installation, bool fileTypes = true)
     {
         if (Installation.HasPayload && Installation.Obstacle != null) return 1;
         if (installation.IsRunning) return 2;
         try
         {
-            if (Installation.HasPayload) installation.Install(installation.HasDesktopShortcut, fileTypes: true, _ => { });
+            if (Installation.HasPayload) installation.Install(installation.HasDesktopShortcut, fileTypes, _ => { });
             else installation.Uninstall(settingsToo: false, _ => { });
             return 0;
         }

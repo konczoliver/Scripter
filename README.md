@@ -68,7 +68,9 @@ Japanese, Korean or Simplified Chinese.
 
 ### Settings and AI assistants
 
-- **One Settings window** for the editor, the pages, the assistants and the language.
+- **One Settings window** for the editor, the pages, the assistants, the language and the updates.
+- **Updates.** Scripter looks for new versions on GitHub as often as you choose, or only when you ask, and installs them
+  itself. This is all it uses the network for, and nothing from your screenplays is sent.
 - **AI assistants, if you allow them.** Turn it on in Settings, and an assistant that speaks MCP, such as Claude, can read and edit the
   screenplays you have open, and save and restore versions. It is off by default, and you can undo every edit.
 
@@ -113,12 +115,12 @@ Writing, organizing and printing work the same on Windows, with Windows shortcut
 
 ## Installing
 
-Ready-made versions, once published, are on the [Releases](../../releases) page. Until then, build the app from source as described below.
+Ready-made versions are on the [Releases](../../releases) page. You can also build the app from source, as described below.
 
 | | Needs | Good to know |
 | --- | --- | --- |
-| **macOS** | macOS 27 or later, Apple silicon | Open `Scripter-1.0.dmg` and drag Scripter onto the Applications folder. The app is not notarized by Apple, so macOS blocks a downloaded copy at first: allow it in System Settings › Privacy & Security. |
-| **Windows** | Windows 11 | Run `Scripter-Setup.exe`; no administrator rights needed, and you can choose the folder. The installer is not signed, so SmartScreen may warn about it. |
+| **macOS** | macOS 27 or later, Apple silicon | Open the `.dmg` file and drag Scripter onto the Applications folder. The app is not notarized by Apple, so macOS blocks a downloaded copy at first: allow it in System Settings › Privacy & Security. |
+| **Windows** | Windows 11 | Run `Scripter-Setup-<version>.exe`; no administrator rights needed, and you can choose the folder. The installer is not signed, so SmartScreen may warn about it. |
 
 New to Fountain? **Help › Open Sample Screenplay** opens a short script that uses every element of the format.
 
@@ -152,10 +154,10 @@ cd mac
 ./build_app.sh
 ```
 
-`./make_dmg.sh` packs it into `mac/dist/Scripter-1.0.dmg` for downloading.
+`./make_dmg.sh` packs it into `mac/dist/Scripter-<version>.dmg` for downloading.
 
 **Windows.** Needs the [.NET 10 SDK](https://dot.net/download); Visual Studio is not required. The result is
-`windows\dist\Scripter-Setup.exe`, and a folder beside it that runs without installing.
+`windows\dist\Scripter-Setup-<version>.exe`, and a folder beside it that runs without installing.
 
 ```powershell
 cd windows

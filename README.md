@@ -83,7 +83,7 @@ All the pictures: [macOS](mac/screenshots) · [Windows](windows/screenshots)
 - **Quick Look.** Press Space in the Finder to read a `.fountain` or `.fdx` file as laid-out pages, without opening it.
 - **Tab overview.** See every open screenplay at a glance, and start a new one from there.
 - **Full screen** in the colors of the paper style you chose.
-- **A toolbar you can rearrange.** In a narrow window it folds up by itself, so every button stays within reach.
+- **A toolbar you can rearrange.** Drag the buttons where you want them, or leave out the ones you never use.
 
 <p align="center">
   <img src="mac/screenshots/30-full-screen.png" width="820" alt="Scripter in full screen, with the Blueprint style">
@@ -93,9 +93,9 @@ All the pictures: [macOS](mac/screenshots) · [Windows](windows/screenshots)
 | --- | --- |
 | <img src="mac/screenshots/27-quick-look.png" width="300" alt="A screenplay in Quick Look, with its pages at the side"> | <img src="mac/screenshots/26-tab-overview.png" width="500" alt="Seven open screenplays side by side"> |
 
-| Customizing the toolbar | A narrow window |
-| --- | --- |
-| <img src="mac/screenshots/28-customize-toolbar.png" width="430" alt="The toolbar's buttons laid out for dragging"> | <img src="mac/screenshots/29-compact-window.png" width="390" alt="The zoom buttons folded into one, opened in a bubble"> |
+<p align="center">
+  <img src="mac/screenshots/28-customize-toolbar.png" width="820" alt="The toolbar's buttons laid out for dragging">
+</p>
 
 ## On Windows
 

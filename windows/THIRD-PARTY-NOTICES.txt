@@ -1,0 +1,38 @@
+Scripter for Windows - third-party components
+=============================================
+
+Scripter itself is under the MIT License, (c) 2026 Oliver Koncz (Scripter-LICENSE.txt). The built app carries the
+components below, each of which stays under its own license. The full texts are next to this file, in the same folder.
+
+Component                                   License                                          Text
+------------------------------------------  -----------------------------------------------  --------------------------------
+PDFsharp 6.2.4                              MIT, (c) empira Software GmbH                    PDFsharp.txt
+.NET 10 runtime and libraries, including    MIT, (c) .NET Foundation and Contributors        dotnet-LICENSE.txt
+  Microsoft.Extensions.* and                                                                 dotnet-THIRD-PARTY-NOTICES.txt
+  System.Security.Cryptography.Pkcs
+Microsoft.DiaSymReader.Native, a part of    Microsoft .NET Library License                   dotnet-library-license.txt
+  the .NET runtime for Windows
+C#/WinRT (WinRT.Runtime.dll)                MIT, (c) Microsoft Corporation                   CsWinRT.txt
+Windows App SDK, WinUI 3                    Microsoft Software License Terms                 WindowsAppSDK-license.txt
+                                                                                             WindowsAppSDK-NOTICE.txt
+WebView2 loader, a part WinUI depends on    BSD-style, (c) Microsoft Corporation             WebView2-LICENSE.txt
+                                                                                             WebView2-NOTICE.txt
+Windows SDK projection                      Microsoft Windows SDK license terms, listed      https://learn.microsoft.com/legal/windows-sdk/license
+  (Microsoft.Windows.SDK.NET.dll)           as redistributable                               https://learn.microsoft.com/legal/windows-sdk/redist
+
+Terms for the Microsoft components
+----------------------------------
+The Windows App SDK, the Windows SDK projection and Microsoft.DiaSymReader.Native are not open source. Microsoft allows
+them to be distributed as parts of an app, on the condition that whoever passes the app on and whoever uses it agrees to
+terms that protect these components at least as much as Microsoft's own. By using or distributing a built copy of
+Scripter you agree to the license terms above for these components. In short: they may not be distributed on their own,
+reverse engineered beyond what the law allows, or put under a license that would require their source code to be
+disclosed, and their notices must stay in place.
+
+This applies to the built app only. The source code of Scripter contains none of these components: they are downloaded
+from NuGet when it is built.
+
+The fonts shown on the screen and embedded in the PDFs (Courier New and others) are those of the user's Windows; none is
+distributed with Scripter.
+
+Only for the tests, not part of the app: xUnit.net (Apache-2.0), PdfPig (Apache-2.0), Microsoft.NET.Test.Sdk (MIT).

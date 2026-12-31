@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Scripter.App.WelcomeWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Scripter.App">
+
+    <Grid x:Name="Root">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Padding="28,48,28,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <Image Source="ms-appx:///Assets/Scripter.png" Width="96" Height="96" />
+                <TextBlock Text="Scripter" Style="{StaticResource TitleTextBlockStyle}" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                <TextBlock x:Name="VersionText" HorizontalAlignment="Center" Margin="0,4,0,0" FontSize="12"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                <StackPanel Spacing="8" Margin="0,24,0,0">
+                    <Button x:Name="NewButton" Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Stretch" />
+                    <Button x:Name="OpenButton" HorizontalAlignment="Stretch" />
+                    <Button x:Name="ResumeButton" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Row="1" HorizontalAlignment="Center">
+                <TextBlock x:Name="CreditText" FontSize="12" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <HyperlinkButton Content="konczoliver.com" NavigateUri="https://konczoliver.com" FontSize="12" HorizontalAlignment="Center" Padding="4,2" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}"
+              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="RecentTitle" Style="{StaticResource SubtitleTextBlockStyle}" Margin="24,44,24,8" />
+            <ListView x:Name="RecentList" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="None" Padding="8,0,8,12">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="local:RecentScript">
+                        <Grid ColumnSpacing="14" Padding="0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="52" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="52" Height="72" CornerRadius="4" Background="White" BorderThickness="1"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                                <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind Folder}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind Date}" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+            <TextBlock x:Name="NoRecents" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+        </Grid>
+
+        <Grid x:Name="DragArea" Grid.ColumnSpan="2" Height="40" VerticalAlignment="Top" Background="Transparent" />
+    </Grid>
+</Window>

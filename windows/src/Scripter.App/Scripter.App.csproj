@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
+    <RootNamespace>Scripter.App</RootNamespace>
+    <AssemblyName>Scripter</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <!-- A plain folder with its own runtime: no MSIX, no certificate, nothing to install first. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Scripter.ico</ApplicationIcon>
+    <EnableDefaultPriItems>true</EnableDefaultPriItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only WinUI and what it needs. The whole Microsoft.WindowsAppSDK package would add its AI and machine learning parts,
+         unused here, with license terms of their own. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Scripter.Core\Scripter.Core.csproj" />
+    <Content Include="Assets\Scripter.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Scripter.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The parts of PDFsharp that are not used. WPFonts holds Segoe WP fonts, for which no license is given, so it must not be
+       distributed. Taken out before the list of dependencies is written, or the app would look for them when it starts. -->
+  <Target Name="DropUnusedPdfSharp" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <UnusedPdfSharp Include="@(RuntimeCopyLocalItems)"
+                      Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^PdfSharp\.(WPFonts|Snippets|Quality|Charting|BarCodes)$'))" />
+      <RuntimeCopyLocalItems Remove="@(UnusedPdfSharp)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The license texts go with the app, from the very packages it is built from. A missing one stops the build. -->
+  <Target Name="CopyLicenses" AfterTargets="Build" DependsOnTargets="ResolveFrameworkReferences">
+    <PropertyGroup>
+      <LicenseFolder>$(OutDir)Licenses\</LicenseFolder>
+      <RuntimePackFolder Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'">%(ResolvedRuntimePack.PackageDirectory)\</RuntimePackFolder>
+      <WebView2Folder>$(NuGetPackageRoot)microsoft.web.webview2\1.0.3719.77\</WebView2Folder>
+      <AppSdkFolder>$(NuGetPackageRoot)microsoft.windowsappsdk.base\2.6.5\</AppSdkFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <LicenseText Include="$(MSBuildThisFileDirectory)..\..\LICENSE" As="Scripter-LICENSE.txt" />
+      <LicenseText Include="$(MSBuildThisFileDirectory)..\..\THIRD-PARTY-NOTICES.txt" As="THIRD-PARTY-NOTICES.txt" />
+      <LicenseText Include="$(MSBuildThisFileDirectory)..\..\Licenses\PDFsharp.txt" As="PDFsharp.txt" />
+      <LicenseText Include="$(MSBuildThisFileDirectory)..\..\Licenses\CsWinRT.txt" As="CsWinRT.txt" />
+      <LicenseText Include="$(RuntimePackFolder)LICENSE.TXT" As="dotnet-LICENSE.txt" />
+      <LicenseText Include="$(RuntimePackFolder)THIRD-PARTY-NOTICES.TXT" As="dotnet-THIRD-PARTY-NOTICES.txt" />
+      <LicenseText Include="$(NetCoreRoot)LICENSE.txt" As="dotnet-library-license.txt" />
+      <LicenseText Include="$(AppSdkFolder)license.txt" As="WindowsAppSDK-license.txt" />
+      <LicenseText Include="$(AppSdkFolder)NOTICE.txt" As="WindowsAppSDK-NOTICE.txt" />
+      <LicenseText Include="$(WebView2Folder)LICENSE.txt" As="WebView2-LICENSE.txt" />
+      <LicenseText Include="$(WebView2Folder)NOTICE.txt" As="WebView2-NOTICE.txt" />
+    </ItemGroup>
+    <Copy SourceFiles="@(LicenseText)" DestinationFiles="@(LicenseText->'$(LicenseFolder)%(As)')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

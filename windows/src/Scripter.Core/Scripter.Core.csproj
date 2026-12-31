@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Scripter.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="[6.2.4]" />
+    <!-- Kept at 6.2.4: the last MIT version, later ones are AGPL. Its 8.0.1 Pkcs dependency has advisories, so it is raised. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A copy of the table of the macOS app, which is developed on its own: nothing here reads from the mac folder. -->
+    <EmbeddedResource Include="translations.txt" LogicalName="translations.txt" />
+    <EmbeddedResource Include="windows-strings.txt" LogicalName="windows-strings.txt" />
+  </ItemGroup>
+
+</Project>
+

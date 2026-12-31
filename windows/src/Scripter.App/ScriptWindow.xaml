@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Scripter.App.ScriptWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Scripter.App">
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Only the strip of the tab view is used: the documents stay laid out in DocumentHost, so that a tab comes
+             up at once, with its text, selection and scroll position, without being taken out and put back. -->
+        <TabView x:Name="Tabs" VerticalAlignment="Top" TabWidthMode="SizeToContent" CanReorderTabs="True" CanDragTabs="True" AllowDropTabs="True">
+            <TabView.TabStripHeader>
+                <Button x:Name="SidebarToggle" Background="Transparent" BorderThickness="0" Padding="10,8" Margin="6,2,2,0" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE700;" FontSize="14" />
+                </Button>
+            </TabView.TabStripHeader>
+            <TabView.TabStripFooter>
+                <Grid x:Name="DragRegion" Background="Transparent" />
+            </TabView.TabStripFooter>
+        </TabView>
+
+        <Grid x:Name="CommandRow" Grid.Row="1" Padding="4,4,8,4" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <MenuBar x:Name="MainMenu" VerticalAlignment="Center" />
+            <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" QueryIcon="Find" Width="150" VerticalAlignment="Center" />
+            <CommandBar x:Name="Tools" Grid.Column="2" DefaultLabelPosition="Collapsed" Background="Transparent"
+                        HorizontalAlignment="Right" IsOpen="False" OverflowButtonVisibility="Auto" VerticalAlignment="Center" />
+        </Grid>
+
+        <Grid x:Name="DocumentHost" Grid.Row="2" />
+
+        <!-- Stands in as the title bar while a tab is being dragged here: see SetAcceptingTab. -->
+        <Border x:Name="CaptionStub" Width="1" Height="1" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" IsHitTestVisible="False" />
+    </Grid>
+</Window>

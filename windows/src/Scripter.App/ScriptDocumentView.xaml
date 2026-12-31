@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Scripter.App.ScriptDocumentView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Scripter.App">
+
+    <Grid x:Name="Root">
+        <Grid.Resources>
+            <DataTemplate x:Key="SceneTemplate" x:DataType="local:SceneRow">
+                <Grid ColumnSpacing="8" Padding="0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="20" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Label}" FontSize="12" HorizontalTextAlignment="Right" Margin="0,1,0,0"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="{x:Bind Heading}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Synopsis}" Visibility="{x:Bind SynopsisVisibility}" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="NoteTemplate" x:DataType="local:NoteRow">
+                <Grid ColumnSpacing="6" Padding="28,2,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE70B;" FontSize="11" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind Text}" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="CharacterTemplate" x:DataType="local:CharacterRow">
+                <Grid ColumnSpacing="8" RowSpacing="2" Padding="0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <FontIcon Glyph="{x:Bind Chevron}" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind CountsText}" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="OccurrenceTemplate" x:DataType="local:OccurrenceRow">
+                <Grid ColumnSpacing="6" Padding="14,4,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Label}" FontSize="11" HorizontalTextAlignment="Right"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock Grid.Column="1" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="{x:Bind Before}" /><Run Text="{x:Bind Match}" FontWeight="Bold" /><Run Text="{x:Bind After}" />
+                    </TextBlock>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="SnapshotTemplate" x:DataType="local:SnapshotRow">
+                <Grid ColumnSpacing="6" Padding="0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Detail}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="*" FontSize="20" FontWeight="Bold" Visibility="{x:Bind MarkVisibility}" ToolTipService.ToolTip="{x:Bind MarkTip}" />
+                </Grid>
+            </DataTemplate>
+
+            <local:SceneRowSelector x:Key="SceneRowSelector"
+                                    SceneTemplate="{StaticResource SceneTemplate}"
+                                    NoteTemplate="{StaticResource NoteTemplate}" />
+            <local:CharacterRowSelector x:Key="CharacterRowSelector"
+                                        CharacterTemplate="{StaticResource CharacterTemplate}"
+                                        OccurrenceTemplate="{StaticResource OccurrenceTemplate}" />
+        </Grid.Resources>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SidebarColumn" Width="270" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="Sidebar" Padding="8,0,8,4" RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <SelectorBar x:Name="SidebarTabs" />
+                <Grid Grid.Row="1">
+                    <ListView x:Name="SceneList" ItemTemplateSelector="{StaticResource SceneRowSelector}" SelectionMode="Single" IsItemClickEnabled="True"
+                              CanDragItems="True" CanReorderItems="True" AllowDrop="True">
+                        <ListView.Resources>
+                            <!-- A note is a shorter row than a scene. -->
+                            <x:Double x:Key="ListViewItemMinHeight">20</x:Double>
+                        </ListView.Resources>
+                    </ListView>
+                    <ListView x:Name="CharacterList" ItemTemplateSelector="{StaticResource CharacterRowSelector}" SelectionMode="Single" IsItemClickEnabled="True" Visibility="Collapsed" />
+                    <Grid x:Name="SnapshotPanel" Visibility="Collapsed" RowSpacing="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Button x:Name="NewSnapshotButton" HorizontalAlignment="Stretch" Style="{ThemeResource AccentButtonStyle}" />
+                        <ListView x:Name="SnapshotList" Grid.Row="1" ItemTemplate="{StaticResource SnapshotTemplate}" SelectionMode="Single" IsItemClickEnabled="True" />
+                    </Grid>
+                    <StackPanel x:Name="SidebarPlaceholder" VerticalAlignment="Center" Spacing="4" Padding="12" IsHitTestVisible="False">
+                        <TextBlock x:Name="PlaceholderTitle" HorizontalTextAlignment="Center" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="PlaceholderDetail" HorizontalTextAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- The drag handle of the sidebar, in the seam between it and the content. -->
+            <Border x:Name="SidebarGrip" Width="8" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,-4,0" Canvas.ZIndex="2" />
+
+            <Grid x:Name="ContentHost" Grid.Column="1" CornerRadius="8,0,0,0" BorderThickness="1,1,0,0"
+                  BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                <local:ScriptEditorView x:Name="Editor" CornerRadius="8,0,0,0" />
+
+                <StackPanel x:Name="EmptyHint" Margin="0,120,0,0" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="0.72">
+                    <TextBlock x:Name="EmptyHintTitle" FontSize="20" FontWeight="SemiBold" />
+                    <StackPanel x:Name="EmptyHintLines" Spacing="6" />
+                </StackPanel>
+
+                <local:PdfPreviewView x:Name="Preview" Visibility="Collapsed"
+                                      Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}" CornerRadius="8,0,0,0" />
+
+                <Grid x:Name="SnapshotView" Visibility="Collapsed" CornerRadius="8,0,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Padding="16,8" ColumnSpacing="8" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                          BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="SnapshotTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="SnapshotSubtitle" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button x:Name="SnapshotCopy" Grid.Column="1" />
+                        <Button x:Name="SnapshotInsert" Grid.Column="2" IsEnabled="False" />
+                        <Button x:Name="SnapshotRestore" Grid.Column="3" Style="{ThemeResource AccentButtonStyle}" />
+                        <Button x:Name="SnapshotClose" Grid.Column="4" Background="Transparent" BorderThickness="0">
+                            <FontIcon Glyph="&#xE711;" FontSize="14" />
+                        </Button>
+                    </Grid>
+                    <Grid x:Name="SnapshotHost" Grid.Row="1" />
+                </Grid>
+
+                <Border x:Name="OccurrenceBar" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14"
+                        Padding="14,6,6,6" CornerRadius="8" BorderThickness="1"
+                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock x:Name="OccurrenceName" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="OccurrenceCount" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button x:Name="OccurrencePrevious" Background="Transparent" BorderThickness="0" Padding="8,6"><FontIcon Glyph="&#xE70E;" FontSize="12" /></Button>
+                            <Button x:Name="OccurrenceNext" Background="Transparent" BorderThickness="0" Padding="8,6"><FontIcon Glyph="&#xE70D;" FontSize="12" /></Button>
+                            <Button x:Name="OccurrenceClose" Background="Transparent" BorderThickness="0" Padding="8,6"><FontIcon Glyph="&#xE711;" FontSize="12" /></Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="FindBar" TabFocusNavigation="Local" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14"
+                        Padding="10,8,8,10" CornerRadius="8" BorderThickness="1"
+                        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}">
+                    <Grid ColumnSpacing="8" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBox x:Name="FindBox" TabIndex="1" VerticalAlignment="Center" IsSpellCheckEnabled="False" />
+                        <TextBox x:Name="ReplaceBox" TabIndex="2" Grid.Row="1" VerticalAlignment="Center" IsSpellCheckEnabled="False" />
+                        <Grid Grid.Column="1">
+                            <TextBlock x:Name="FindCount" VerticalAlignment="Center" Margin="4,0,112,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
+                                <Button x:Name="FindPrevious" TabIndex="5" Background="Transparent" BorderThickness="0" Padding="8,6"><FontIcon Glyph="&#xE70E;" FontSize="12" /></Button>
+                                <Button x:Name="FindNext" TabIndex="6" Background="Transparent" BorderThickness="0" Padding="8,6"><FontIcon Glyph="&#xE70D;" FontSize="12" /></Button>
+                                <Button x:Name="FindClose" TabIndex="7" Background="Transparent" BorderThickness="0" Padding="8,6"><FontIcon Glyph="&#xE711;" FontSize="12" /></Button>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="ReplaceOne" TabIndex="3" />
+                            <Button x:Name="ReplaceEvery" TabIndex="4" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Grid x:Name="StatusBar" Grid.Row="1" Padding="16,0,16,0" Height="28" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusKind" Style="{StaticResource StatusTextStyle}" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16">
+                <TextBlock x:Name="StatusPages" Style="{StaticResource StatusTextStyle}" />
+                <TextBlock x:Name="StatusScenes" Style="{StaticResource StatusTextStyle}" />
+                <TextBlock x:Name="StatusWords" Style="{StaticResource StatusTextStyle}" />
+                <TextBlock x:Name="StatusCharacters" Style="{StaticResource StatusTextStyle}" />
+                <TextBlock x:Name="StatusMinutes" Style="{StaticResource StatusTextStyle}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The installer and the uninstaller, from one project. With the app's files packed into it (PayloadZip) it installs;
+       without them it is the small Uninstall.exe that goes into the app's folder. Built for .NET Framework 4.8, which is a
+       part of Windows 11: so there is nothing to install before the installer, and it stays a single file. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <RootNamespace>Scripter.Setup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Scripter.App\Assets\Scripter.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <GenerateResourceUsePreserializedResources>false</GenerateResourceUsePreserializedResources>
+    <AssemblyName>Uninstall</AssemblyName>
+    <AssemblyTitle>Scripter</AssemblyTitle>
+    <IntermediateOutputPath>obj\uninstall\</IntermediateOutputPath>
+    <OutputPath>bin\uninstall\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(PayloadZip)' != ''">
+    <AssemblyName>Scripter-Setup</AssemblyName>
+    <IntermediateOutputPath>obj\setup\</IntermediateOutputPath>
+    <OutputPath>bin\setup\</OutputPath>
+    <DefineConstants Condition="'$(PayloadPlatform)' == 'ARM64'">$(DefineConstants);ARM64_PAYLOAD</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="Microsoft.CSharp" />
+    <EmbeddedResource Include="setup-strings.txt" LogicalName="setup-strings.txt" />
+    <Resource Include="..\Scripter.App\Assets\Scripter.png" Link="Scripter.png" />
+    <Resource Include="..\Scripter.App\Assets\Scripter.ico" Link="Scripter.ico" />
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" Condition="'$(PayloadZip)' != ''" />
+  </ItemGroup>
+
+</Project>

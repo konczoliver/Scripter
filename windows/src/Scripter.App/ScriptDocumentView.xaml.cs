@@ -14,7 +14,7 @@ using static Scripter.Core.Strings;
 namespace Scripter.App;
 
 /// <summary>One open document, the content of one tab: the sidebar, the editor, the preview, the snapshots and the
-/// status bar, with the file behind them. The window around it holds the tab strip, the menu and the command bar.</summary>
+/// status bubbles, with the file behind them. The window around it holds the tab strip, the menu and the command bar.</summary>
 public sealed partial class ScriptDocumentView : UserControl
 {
     private const double DefaultFontSize = 14;
@@ -70,6 +70,7 @@ public sealed partial class ScriptDocumentView : UserControl
         WireSnapshotView();
         WireFindBar();
         WireSidebarGrip();
+        ContentHost.SizeChanged += (_, _) => FitStatus();
         SidebarColumn.Width = new GridLength(Settings.SidebarWidth);
         SetSidebarVisible(Settings.SidebarVisible);
 
@@ -154,7 +155,6 @@ public sealed partial class ScriptDocumentView : UserControl
     /// <summary>The panels on the window's surface color; null is the plain Windows look.</summary>
     public void SetChrome(Brush? surface)
     {
-        // The root reaches under the status bar as well; a see-through color must not be laid on twice.
         Root.Background = surface;
     }
 
@@ -329,14 +329,41 @@ public sealed partial class ScriptDocumentView : UserControl
         RefreshSceneRows();
         RebuildCharacterRows();
         var stats = Editor.Stats;
-        StatusPages.Text = Count(stats.Pages, "oldal");
-        StatusScenes.Text = Count(stats.Scenes, "jelenet");
-        StatusWords.Text = Count(stats.Words, "szó");
-        StatusCharacters.Text = Count(stats.Characters, "karakter");
+        SetStatus(StatusPages, Count(stats.Pages, "oldal"));
+        SetStatus(StatusScenes, Count(stats.Scenes, "jelenet"));
+        SetStatus(StatusWords, Count(stats.Words, "szó"));
+        SetStatus(StatusCharacters, Count(stats.Characters, "karakter"));
         ToolTipService.SetToolTip(StatusCharacters, L("Szóközök nélkül"));
-        StatusMinutes.Text = Format("kb. %d perc", stats.Pages);
+        SetStatus(StatusMinutes, Format("kb. %d perc", stats.Pages));
         ToolTipService.SetToolTip(StatusMinutes, L("Egy oldal körülbelül egy perc a vásznon"));
+        FitStatus();
         UpdatePlaceholder();
+    }
+
+    private readonly Dictionary<TextBlock, double> statusWidths = [];
+
+    private void SetStatus(TextBlock block, string text)
+    {
+        if (block.Text == text) return;
+        block.Text = text;
+        // A hidden one measures nothing.
+        block.Visibility = Visibility.Visible;
+        block.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        statusWidths[block] = block.DesiredSize.Width;
+    }
+
+    /// <summary>In a narrow window the two bubbles would run into each other: what matters least is left out.</summary>
+    private void FitStatus()
+    {
+        if (ContentHost.ActualWidth <= 0) return;
+        double Width(TextBlock block) => statusWidths.GetValueOrDefault(block);
+        const double frame = 26, margins = 28, apart = 12, spacing = 14;
+        double room = ContentHost.ActualWidth - margins - apart - 2 * frame - Width(StatusKind) - Width(StatusPages);
+        foreach (var block in (TextBlock[])[StatusScenes, StatusWords, StatusMinutes, StatusCharacters])
+        {
+            room -= Width(block) + spacing;
+            block.Visibility = room >= 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private void RefreshSceneRows()
@@ -477,7 +504,8 @@ public sealed partial class ScriptDocumentView : UserControl
     private void UpdateCaretUi()
     {
         string name = Editor.CurrentKind.DisplayName();
-        StatusKind.Text = name;
+        SetStatus(StatusKind, name);
+        FitStatus();
         SyncSceneSelection();
         Notify();
     }

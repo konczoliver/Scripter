@@ -1390,8 +1390,9 @@ struct ContentView: View {
                 Group {
                     if ui.zoomCompact {
                         Button { ui.zoomBubble.toggle() } label: {
-                            Image(systemName: "magnifyingglass")
-                                .font(.system(size: 17))
+                            // Not a magnifying glass: in a small window the search is one too.
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                .font(.system(size: 15, weight: .medium))
                                 .frame(width: 36, height: 36)
                                 .contentShape(Circle())
                         }

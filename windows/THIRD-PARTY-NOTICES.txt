@@ -1,7 +1,7 @@
 Scripter for Windows - third-party components
 =============================================
 
-Scripter itself is under the MIT License, (c) 2026 Oliver Koncz (Scripter-LICENSE.txt). The built app carries the
+Scripter itself is under the MIT License, (c) 2027 Oliver Koncz (Scripter-LICENSE.txt). The built app carries the
 components below, each of which stays under its own license. The full texts are next to this file, in the same folder.
 
 Component                                   License                                          Text

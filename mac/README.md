@@ -213,5 +213,5 @@ ablak, teljes képernyő (26–30.) és a kettős párbeszéd a helyi menüben (
 
 ## Licenc
 
-MIT, © 2026 Koncz Olivér. A szövege a projekt gyökerében lévő [LICENSE](../LICENSE) fájlban van, és az appba is bekerül.
+MIT, © 2027 Koncz Olivér. A szövege a projekt gyökerében lévő [LICENSE](../LICENSE) fájlban van, és az appba is bekerül.
 Külső összetevőt a Mac-es változat nem használ.

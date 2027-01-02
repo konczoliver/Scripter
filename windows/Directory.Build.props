@@ -4,10 +4,10 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <NuGetAudit>true</NuGetAudit>
     <!-- The app's and the installer's alike. -->
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>Scripter</Product>
     <Company>Koncz Olivér</Company>
-    <Copyright>© 2026 Koncz Olivér</Copyright>
+    <Copyright>© 2027 Koncz Olivér</Copyright>
   </PropertyGroup>
   <!-- No debug data in what is released: the path of the .pdb, the user name of the build machine in it, would stay in the files. -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">

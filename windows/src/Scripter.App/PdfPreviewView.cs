@@ -46,7 +46,7 @@ public sealed partial class PdfPreviewView : Grid
         HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
     };
-    private readonly StackPanel column = new() { Spacing = 16, Padding = new Thickness(0, 16, 0, 16), HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly StackPanel column = new() { Spacing = 16, Padding = new Thickness(0, 16, 0, 56), HorizontalAlignment = HorizontalAlignment.Center };
     private PdfDocument? document;
     private byte[]? shown;
     private readonly List<Image> images = [];

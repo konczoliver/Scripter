@@ -28,13 +28,13 @@
         <Grid x:Name="CommandRow" Grid.Row="1" Padding="4,4,8,4" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <MenuBar x:Name="MainMenu" VerticalAlignment="Center" />
-            <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" QueryIcon="Find" Width="150" VerticalAlignment="Center" />
-            <CommandBar x:Name="Tools" Grid.Column="2" DefaultLabelPosition="Collapsed" Background="Transparent"
+            <CommandBar x:Name="Tools" Grid.Column="1" DefaultLabelPosition="Collapsed" Background="Transparent"
                         HorizontalAlignment="Right" IsOpen="False" OverflowButtonVisibility="Auto" VerticalAlignment="Center" />
+            <AutoSuggestBox x:Name="SearchBox" Grid.Column="2" QueryIcon="Find" Width="150" VerticalAlignment="Center" />
         </Grid>
 
         <Grid x:Name="DocumentHost" Grid.Row="2" />

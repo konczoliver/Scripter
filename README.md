@@ -169,7 +169,7 @@ The two apps are separate projects and share no code. Their detailed notes are i
 
 ## License
 
-Scripter is released under the [MIT License](LICENSE), © 2026 Oliver Koncz.
+Scripter is released under the [MIT License](LICENSE), © 2027 Oliver Koncz.
 
 The Mac app has no third-party components. The built Windows app includes some, each under its own license, and a few of them, such as
 the Windows App SDK, are not open source: see [THIRD-PARTY-NOTICES.txt](windows/THIRD-PARTY-NOTICES.txt).

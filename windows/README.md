@@ -56,9 +56,12 @@ előnézettel és pillanatképekkel. A megnyitott fájl új fület kap az utolj�
 lecseréli. Ha egy fájl már nyitva van, csak előre kerül. A fülek húzással átrendezhetők; a fülsoron kívül ejtve saját ablakot kapnak,
 másik ablak fejlécére (fülsor vagy menüsor) ejtve oda kerülnek, a szövegükkel és a visszavonásukkal együtt. Az utolsó fülét elvesztő ablak bezárul.
 
-A választott téma az egész ablakra hat: címsor, menük, oldalsáv, gombok, párbeszédablakok, állapotsor. A világos vagy sötét
+A választott téma az egész ablakra hat: címsor, menük, oldalsáv, gombok, párbeszédablakok, állapotbuborékok. A világos vagy sötét
 változatot itt is a rendszer dönti el. Az alapértelmezett Klasszikus fekete-fehér, végtelen fehér felülettel; a Fehér lap a sima
 Windows-megjelenés, Mica háttérrel és a rendszer kiemelőszínével. Az üdvözlőablak mindig a Klasszikus színeit használja.
+
+Az állapot két buborékban lebeg a lap alsó sarkaiban, mint a Macen: balra a sor típusa, jobbra az adatok. Az oldalsáv az ablak aljáig ér.
+Szűk ablakban a kevésbé fontos adatok kimaradnak (`FitStatus`). A kurzor és a keresési találat sosem marad a buborékok alatt (`StatusRoom`).
 
 ## Beállítások
 

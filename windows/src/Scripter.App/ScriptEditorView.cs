@@ -27,6 +27,8 @@ public sealed partial class ScriptEditorView : Grid, IAssistedScript
 
     private const double TopMargin = 48;
     private const double BottomMargin = 72;
+    /// <summary>The height of the status bubbles over the lower edge, with the space around them: the caret stays above it.</summary>
+    private const double StatusRoom = 48;
     /// <summary>The document measures in points, XAML in device-independent pixels.</summary>
     private const double PointsPerDip = 0.75;
 
@@ -484,7 +486,17 @@ public sealed partial class ScriptEditorView : Grid, IAssistedScript
         if (scroller != null && DocumentTop(Box.Document.Selection.EndPosition) + LineHeight <= scroller.VerticalOffset + scroller.ViewportHeight)
             BringCaretIntoView(forward: true);
         else
+        {
             Box.Document.Selection.ScrollIntoView(PointOptions.None);
+            KeepCaretClear();
+        }
+    }
+
+    /// <summary>After the document has scrolled by itself, which goes only to the edge of the view, under the status bubbles.</summary>
+    private void KeepCaretClear()
+    {
+        if (FocusMode) return;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => BringCaretIntoView(forward: true));
     }
 
     /// <summary>When a paragraph changes its look under the caret, the control keeps drawing the caret
@@ -578,6 +590,12 @@ public sealed partial class ScriptEditorView : Grid, IAssistedScript
             DispatcherQueue.TryEnqueue(FocusEditor);
         }
         Box.Document.GetRange(range.Location, range.End).ScrollIntoView(PointOptions.None);
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (scroller == null || range.End > Text.Length) return;
+            double hidden = DocumentTop(range.Location) + LineHeight - scroller.VerticalOffset - (scroller.ViewportHeight - StatusRoom);
+            if (hidden > 0) ScrollTo(scroller.VerticalOffset + hidden);
+        });
         OccurrencesChanged?.Invoke();
     }
 
@@ -785,6 +803,7 @@ public sealed partial class ScriptEditorView : Grid, IAssistedScript
         TextEdited?.Invoke();
         ScheduleOutline();
         CenterCaret();
+        KeepCaretClear();
         CompleteCharacterName();
     }
 
@@ -816,6 +835,7 @@ public sealed partial class ScriptEditorView : Grid, IAssistedScript
             e.Handled = Navigate(e.Key, ctrl, shift);
             return;
         }
+        if (e.Key is VirtualKey.Down or VirtualKey.Right) KeepCaretClear();
         if (IsReadOnlyView) return;
         switch (e.Key)
         {
@@ -863,7 +883,7 @@ public sealed partial class ScriptEditorView : Grid, IAssistedScript
                 if (scroller == null) return false;
                 bool down = key == VirtualKey.PageDown;
                 // A page less a line, so that the eye has something to hold on to.
-                int lines = Math.Max(1, (int)(scroller.ViewportHeight / LineHeight) - 1);
+                int lines = Math.Max(1, (int)((scroller.ViewportHeight - StatusRoom) / LineHeight) - 1);
                 // Read before moving: the document scrolls by itself to follow the caret.
                 double before = scroller.VerticalOffset;
                 int moved = down ? selection.MoveDown(TextRangeUnit.Line, lines, shift) : selection.MoveUp(TextRangeUnit.Line, lines, shift);
@@ -890,7 +910,7 @@ public sealed partial class ScriptEditorView : Grid, IAssistedScript
         double top = DocumentTop(forward ? selection.EndPosition : selection.StartPosition);
         double offset = from ?? scroller.VerticalOffset;
         if (top < offset) offset = top - LineHeight;
-        else if (top + LineHeight > offset + scroller.ViewportHeight) offset = top + 2 * LineHeight - scroller.ViewportHeight;
+        else if (top + LineHeight > offset + scroller.ViewportHeight - StatusRoom) offset = top + LineHeight - scroller.ViewportHeight + StatusRoom;
         else if (from == null) return;
         scroller.ChangeView(null, Math.Clamp(offset, 0, scroller.ScrollableHeight), null, true);
     }
@@ -941,9 +961,11 @@ public sealed partial class ScriptEditorView : Grid, IAssistedScript
             HasSelection = selected;
             SelectionStateChanged?.Invoke();
         }
-        // Typing also lands here, just before the new text is parsed. Only moving
-        // to another line can change how the text is classified.
         if (Parsed.Lines.Count == 0 || applying > 0) return;
+        // Typing also lands here, just before the new text is taken over. The caret is already where the new text puts it: in
+        // the old one that can be the next line, which would make the single letter before it a character's name.
+        if (Box.Document.GetRange(0, TextConstants.MaxUnitCount).EndPosition != Text.Length + 1) return;
+        // Only moving to another line can change how the text is classified.
         if (Parsed.LineIndex(selection.Location) != caretLine)
         {
             AfterTextChange();
